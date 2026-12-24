@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="정령섬">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>정령섬 랜더마이저</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>*{box-sizing:border-box}
+:root{--ink:#18191b;--line:#e6e6e8;--secondary:#696d75;--blue:#1955cb;--pale:#f3f4f6;--pad:clamp(18px,5.4vw,28px);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);background:white;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+body,h1,h2,p{margin:0}body{word-break:keep-all}
+button,select{cursor:pointer;font:inherit;letter-spacing:inherit;color:inherit;border:none;background:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;min-height:44px;min-width:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-weight:550}
+button:active{opacity:.54}button:disabled{opacity:.32;cursor:default}button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}svg{flex:none;vertical-align:middle}
+main{max-width:620px;margin:auto;padding:env(safe-area-inset-top) var(--pad) 0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header,.line,.head,.row,footer,.sheetTop,.options,.pair{display:flex;align-items:center}
+header{height:78px;margin-right:-10px}
+h1{font-size:1.36rem;letter-spacing:-.055em;font-weight:790;flex:1}
+h1 span{font-weight:450}
+nav{display:grid;grid-template-columns:1fr auto;padding:13px 0 9px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);row-gap:5px}
+.line{gap:12px;font-size:.95rem}
+.line:first-child{grid-column:1/-1;justify-content:space-between}
+.line strong{font-weight:580}
+#counts{display:flex;gap:3px;background:var(--pale);border-radius:9px;padding:3px;width:65%;max-width:280px}
+#counts button{border-radius:6px;min-height:39px;flex:1;font-size:1.05rem}
+#counts button[aria-pressed=true]{background:var(--ink);color:white}
+[data-do=range]{font-weight:650;color:var(--blue);font-size:1.02rem}
+[data-do=settings]{font-size:.92rem}
+.head{justify-content:space-between;height:57px;margin-top:10px}
+h2{font-size:1.19rem;letter-spacing:-.045em;font-weight:750}
+.head button{font-size:.89rem;color:var(--blue);font-weight:550}
+[data-do=score] b{font-size:1.03rem}
+.row{min-height:78px;border-top:1px solid var(--line);gap:0}
+.row .desc{flex:1;min-height:70px;flex-direction:column;align-items:flex-start;gap:5px;line-height:1.28;text-align:left;font-size:1.065rem;font-weight:630;letter-spacing:-.04em;padding:8px 2px 8px 0}
+small,.sub{font-size:.875rem;font-weight:400;letter-spacing:-.02em;color:var(--secondary)}
+.id{width:41px;color:var(--secondary);font-size:.91rem;font-weight:560;letter-spacing:0}
+.row .tool{color:#525760;min-height:48px}
+.row .tool:last-child{margin-right:-10px}.row .on{color:var(--blue)}
+#rows{border-bottom:1px solid var(--line)}
+#rows .id{font-size:.9rem;letter-spacing:-.04em;width:72px;font-weight:450}
+#rows .desc{min-height:60px;font-size:1.03rem}
+#rows .row{min-height:66px}
+.result{flex:1}
+footer{gap:10px;position:sticky;z-index:1;bottom:0;padding:18px 0 max(18px,env(safe-area-inset-bottom));background:white}
+.primary,[data-do=undo]{height:54px;border-radius:10px}
+.primary{flex:1;background:var(--ink);color:white;gap:10px;font-size:1.06rem;font-weight:660;width:100%}
+[data-do=undo]{background:var(--pale);width:54px}
+dialog{border:0;margin:auto auto 0;border-radius:18px 18px 0 0;width:min(100%,540px);max-width:none;max-height:88dvh;color:var(--ink);padding:0 var(--pad) max(24px,env(safe-area-inset-bottom));background:white;overscroll-behavior:contain}
+dialog::backdrop{background:#080e1b59}
+body:has(dialog[open]){overflow:hidden}
+.sheetTop{position:sticky;top:0;justify-content:space-between;padding:11px 0 9px;background:white;z-index:2}
+[data-do=close]{margin-right:-10px}
+#body .primary{margin-top:20px}
+.options{gap:6px;margin:9px 0 17px}
+.options button,select{border-radius:8px;border:1px solid var(--line);font-size:1rem;flex:1;padding:0 5px}
+.options button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+select{appearance:none;text-align:center;padding:0 28px 0 12px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2323252a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center}
+.check,.entry,.pair{width:100%;justify-content:space-between;padding:11px 0;gap:9px;font-size:.97rem;text-align:left;border-bottom:1px solid var(--line);line-height:1.6}
+.check[aria-pressed=true] svg{color:var(--blue)}
+.check[aria-pressed=false]{color:var(--secondary)}
+.check span,.entry span{flex:1}
+p{line-height:1.55}p.sub{font-size:.93rem;margin-bottom:12px}
+#notice{position:fixed;pointer-events:none;z-index:4;bottom:calc(94px + env(safe-area-inset-bottom));background:#191a1dee;color:white;left:50%;transform:translateX(-50%);padding:12px 17px;border-radius:9px;opacity:0;font-size:.91rem;width:max-content;max-width:92vw}
+#notice.show{opacity:1}
+.error{color:#a63315;font-size:.93rem;margin-top:8px}
+details{padding:12px 0;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;padding:5px 0}
+summary small{float:right}
+@media(max-width:370px){:root{--pad:15px}.row .desc,#rows .desc{font-size:.95rem}.id{width:32px}#rows .id{width:60px}h1{font-size:1.2rem}.line{gap:7px}.row .tool{min-width:41px}}
+@media(max-height:740px){header{height:62px}.head{height:49px;margin-top:4px}.row{min-height:69px}#rows .row{min-height:60px}footer{padding-top:12px}nav{padding:8px 0 4px;row-gap:1px}}
+@media(min-width:620px){dialog{margin:auto;border-radius:14px}main{min-height:0;padding-top:6vh}footer{padding-top:32px}}
+@media(min-width:900px){
+main{max-width:1000px;padding-top:clamp(50px,10vh,120px)}
+header{height:85px}h1{font-size:1.85rem}
+nav{display:flex;align-items:center;gap:58px;padding:18px 0}.line{gap:24px}.line:first-child{width:310px}#counts{width:70%}[data-do=settings]{margin-left:auto}
+.result{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin:20px 0 36px}.head{height:62px}h2{font-size:1.34rem}
+#rows .row,.row{min-height:85px}#cards{border-bottom:1px solid var(--line)}
+footer{width:calc(50% - 30px);align-self:flex-end;padding:0 0 36px}
+}
+#counts{width:calc(100% - 51px);max-width:296px;gap:0}
+#counts button{min-width:0;min-height:44px}
+.packTools{display:flex;gap:20px;color:var(--blue);font-size:.93rem}
+p.batch{margin-top:16px;color:var(--secondary);font-size:.88rem}
+.check small{white-space:nowrap}
+#packs .check{padding:8px 0}
+.row small{line-height:1.45}
+@media(min-width:900px){.line:first-child{width:354px}}
+.boardHead{gap:8px;margin-top:9px;height:60px}
+#mapMode{display:flex;gap:2px;margin-right:auto;background:var(--pale);border-radius:8px;padding:2px}
+#mapMode button{min-height:40px;color:var(--secondary);border-radius:6px}
+.boardPick{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0 14px}
+.boardPick button{min-width:0;background:var(--pale);border-radius:7px;font-size:.91rem}
+.boardPick button[aria-pressed=true],#mapMode button[aria-pressed=true]{color:white;background:var(--ink)}
+#boards .row,#boards .desc{min-height:54px}
+#boards .desc{font-size:1.01rem}
+@media(min-width:900px){#cards{border-bottom:0}#boards{border-bottom:1px solid var(--line)}}
+@media(max-width:360px){.boardHead h2{font-size:1.04rem}.boardHead button{font-size:.82rem}.boardHead{gap:4px}}
+#rows .conditionSwitch{flex:none;width:48px;height:48px;margin:0 12px 0 -2px}
+#rows .conditionSwitch span{display:block;width:44px;height:26px;box-sizing:border-box;padding:3px;border-radius:18px;background:#aaaeb5}
+#rows .conditionSwitch span:after{display:block;content:'';width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 1px 3px #15171930}
+#rows .conditionSwitch[aria-checked=true] span{background:var(--blue)}
+#rows .conditionSwitch[aria-checked=true] span:after{transform:translateX(18px)}
+#rows .desc{gap:1px;min-height:65px}
+#rows .inactive .desc{color:var(--secondary);font-weight:450}
+#rangeNote:not(:empty){margin-top:10px;font-size:.89rem;line-height:1.5;color:var(--secondary)}
+
+.options.bounds{gap:12px;margin:12px 0}
+.bounds label{flex:1;display:grid;gap:6px}
+.bounds select{width:100%;font-size:1.1rem;min-height:48px}
+#zeroHint{color:var(--blue);margin:6px 0}
+.credits{color:var(--secondary);font-size:.78rem;line-height:1.6;margin:22px 0 4px}
+.credits p{font-size:.875rem;margin:0 0 12px}
+.credits a{color:inherit;text-underline-offset:2px}
+</style>
+
+
+</head>
+<body>
+<main>
+<header><h1>정령섬 <span>랜더마이저</span></h1>
+<button data-do="history" aria-label="추첨 기록"></button><button data-do="share" aria-label="조합 공유"></button></header>
+<nav aria-label="추첨 조건">
+<div class="line"><strong>인원</strong><div id="counts"></div></div>
+<div class="line"><strong>난이도 범위</strong><button data-do="range"></button></div>
+<button data-do="settings">상세 설정</button>
+</nav>
+<div class="result" aria-live="polite">
+<section>
+<div class="head"><h2>정령</h2><button data-do="spirits">정령만 다시 뽑기</button></div>
+<div id="cards"></div>
+<div class="head boardHead"><h2>섬 보드</h2><div id="mapMode" aria-label="보드 종류" role="group"></div><button data-do="drawBoards">보드만 다시 뽑기</button></div>
+<div id="boards"></div>
+</section>
+<section>
+<div class="head"><h2>게임 조건</h2><button data-do="score"></button></div>
+<div id="rows"></div>
+<p id="rangeNote" role="status"></p>
+</section>
+</div>
+<footer><button data-do="undo" aria-label="직전 조합으로 되돌리기"></button><button class="primary" data-do="roll"></button></footer>
+</main>
+<div id="notice" role="status"></div>
+<dialog aria-labelledby="sheetTitle"><div class="sheetTop"><h2 id="sheetTitle"></h2><button data-do="close" aria-label="닫기"></button></div><div id="body"></div></dialog>
+<script>const range=n=>Array.from({length:n},(_,i)=>i)
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)]
+const copy=x=>JSON.parse(JSON.stringify(x))
+const packs=['본판','가지와 발톱','찢긴 땅','깃털과 불꽃 · 프로모 1','깃털과 불꽃 · 프로모 2','지평선','자연의 화신']
+const short=['본판','가지와 발톱','찢긴 땅','프로모 1','프로모 2','지평선','자연의 화신']
+// [set, base complexity, spirit name, aspect choices by set]
+const catalog=[
+ [0,0,'햇살 아래 넘치는 강물',{2:['Sunshine'],4:['Travel'],6:['Haven']}],
+ [0,0,'번개의 신속한 일격',{2:['Pandemonium','Wind'],4:['Immense'],6:['Sparking']}],
+ [0,0,'대지의 활기찬 기운',{2:['Resilience'],4:['Might'],6:['Nourishing']}],
+ [0,0,'불꽃처럼 깜빡이는 그림자',{2:['Madness','Reach'],4:['Amorphous','Foreboding'],6:['Dark Fire']}],
+ [0,1,'천둥으로 말하는 자',{6:['Tactician','Warrior']}],
+ [0,1,'무성한 녹지의 확산',{6:['Regrowth','Tangles']}],
+ [0,2,'굶주림으로 삼키는 바다',{6:['Deeps']}],
+ [0,2,'꿈과 악몽의 전달자',{6:['Enticing','Violence']}],
+ [1,1,'금단의 자연을 수호하는 자',{6:['Spreading Hostility']}],
+ [1,1,'수풀 뒤에 웅크린 날카로운 송곳니',{6:['Encircle','Unconstrained']}],
+ [2,1,'낄낄거리며 말썽을 일으키는 요술쟁이'],
+ [2,1,'깊숙한 황무지의 매혹',{6:['Lair']}],
+ [2,1,'하나로 움직이는 수많은 마음들'],
+ [2,1,'변화하는 고금의 기억',{6:['Intensity','Mentor']}],
+ [2,1,'완강히 저항하는 돌'],
+ [2,1,'우뚝 솟아오른 화산'],
+ [2,2,'고요한 안개의 장막',{6:['Stranded']}],
+ [2,2,'불타오르는 역병과도 같은 앙갚음'],
+ [2,3,'창공을 가르는 산산조각난 나날들'],
+ [2,3,'형체를 갈구하는 별빛'],
+ [3,2,'들불의 심장',{6:['Transforming']}],
+ [3,2,'섬 아래 잠자는 뱀',{6:['Locus']}],
+ [4,2,'세상을 흠뻑 적시는 폭우'],
+ [4,3,'보이지 않는 길을 찾는 자'],
+ [5,0,'발밑에 도사리는 게걸스러운 이빨'],
+ [5,0,'나무 안에서 감시하는 눈'],
+ [5,0,'헤아릴 수 없는 진창의 늪'],
+ [5,0,'돌과 모래의 솟구치는 열기'],
+ [5,0,'태양처럼 눈부신 소용돌이'],
+ [6,1,'높이 치솟은 정글의 뿌리'],
+ [6,1,'불철주야 감시하는 화로'],
+ [6,1,'잉걸불의 눈을 가진 베히모스'],
+ [6,2,'망상으로 울부짖는 종잡을 수 없는 목소리'],
+ [6,2,'무정하게 응시하는 태양'],
+ [6,2,'의지를 꺾는 어둠의 숨결'],
+ [6,2,'상처입어 피흘리는 물가'],
+ [6,3,'지진의 무도']
+]
+const spirits=catalog.map(x=>x[2])
+const complexity=i=>['낮음','중간','높음','매우 높음'][catalog[i][1]]
+const countries=['없음','잉글랜드 왕국','스웨덴 왕국','브란덴부르크-프로이센 왕국','프랑스 왕국','합스부르크 군주국','러시아 차르국','스코틀랜드 왕국','합스부르크 채굴 원정대']
+const points=[[0],[1,3,4,6,7,9,11],[1,2,3,5,6,7,8],[1,2,4,6,7,9,10],[2,3,5,7,8,9,10],[2,3,5,6,8,9,10],[1,3,4,6,7,9,11],[1,3,4,6,7,8,10],[1,3,4,5,7,9,10]]
+const stories=['없음','기습 공격','섬의 심장을 지켜라','공포의 의식','다한의 저항','두 번째 공격','오랫동안 잊혀졌던 능력','해안 사수','파멸의 불꽃 소환 의식','원소의 부름','비열한 도적들','거대한 강','정령들의 다양성','다채로운 지형','식민지화 물결','운명이 펼쳐지다','식민지화 물결 (어려움)']
+const boost=[0,0,0,3,4,0,1,2,3,1,2,3,0,2,2,-1,7]
+const origin={pool:catalog.map(x=>x[0]),adv:[-1,0,0,0,1,2,2,4,6],sc:[-1,0,0,0,0,1,1,1,1,2,2,2,4,4,6,6,6]}
+const initial={paused:{},n:1,packs:range(packs.length),pool:range(spirits.length),lo:0,hi:0,adv:range(countries.length),sc:range(stories.length).filter(i=>i!==5),team:[0],boards:['A'],thematic:false,excluded:{basic:[],theme:[]},a:0,l:0,s:0,lock:[],useAspects:false,aspects:['']}
+const score=g=>points[g.a][g.l]+boost[g.s]
+const country=g=>countries[g.a]+(g.a?' '+(g.l?'Lv. '+g.l:'기본 단계'):'')
+const who=(g,i)=>spirits[g.team[i]]+(g.aspects[i]?' · '+g.aspects[i]:'')
+const availableAspects=(g,v)=>['',...(g.useAspects?g.packs.flatMap(p=>catalog[v][3]?.[p]||[]):[])]
+const themeNames={NW:'북서',NE:'북동',W:'서쪽',E:'동쪽',SW:'남서',SE:'남동'}
+const themeGrid=Object.keys(themeNames)
+const mapLabel=x=>x.thematic?'테마':'균형'
+const boardName=(x,b)=>x.thematic?themeNames[b]+' ('+b+')':'보드 '+b
+const boardTax=x=>x.thematic?(x.packs.includes(1)||x.packs.includes(2)?1:3):0
+const total=x=>score(x)+boardTax(x)
+const physicalBoards=(x,theme=x.thematic)=>(theme?themeGrid:[...'ABCDEF']).slice(0,x.packs.includes(2)?6:4)
+const boardsFor=x=>physicalBoards(x).filter(v=>!x.excluded[x.thematic?'theme':'basic'].includes(v))
+const held=(x,i)=>x.lock.includes('b'+i)
+const preferred=[[],['NE'],['W','E'],['W','E','NE'],['W','E','NW','NE'],['W','E','NW','NE','SE'],themeGrid]
+function connected(items){
+ const used=new Set(items.map(b=>themeGrid.indexOf(b)))
+ const seen=new Set([used.values().next().value])
+ for(const a of seen)for(const j of [a-2,a+2,a^1])if(used.has(j))seen.add(j)
+ return seen.size===items.length
+}
+function boardSets(x){
+ const source=boardsFor(x),locked=x.boards.filter((_,i)=>held(x,i))
+ if(source.length<x.n)throw Error('상세 설정에서 보드를 '+x.n+'개 이상 선택하세요.'+(x.n>4&&!x.packs.includes(2)?' 5~6인은 찢긴 땅이 필요합니다.':''))
+ if(locked.some(b=>!source.includes(b)))throw Error('제외할 보드의 잠금을 먼저 풀어 주세요.')
+ const sets=[]
+ for(let mask=1;mask<1<<source.length;mask++){
+   const set=source.filter((b,j)=>mask&(1<<j))
+   if(set.length===x.n&&locked.every(b=>set.includes(b))&&(!x.thematic||connected(set)))sets.push(set)
+ }
+ if(!sets.length)throw Error('테마 보드가 이어지지 않습니다. 보드 선택이나 잠금을 바꿔 주세요.')
+ return sets
+}
+function drawBoards(x,mode='roll'){
+ let sets=boardSets(x)
+ if(!x.thematic&&x.n<=4){
+  const cost=set=>Number(set.includes('B')&&set.includes('E'))+Number(set.includes('D')&&set.includes('F'))
+  const min=Math.min(...sets.map(cost))
+  sets=sets.filter(s=>cost(s)===min)
+ }
+ if(mode==='keep'){
+  const matches=set=>set.filter(b=>x.boards.includes(b)).length
+  const best=Math.max(...sets.map(matches))
+  sets=sets.filter(s=>matches(s)===best)
+ }
+ const recommended=x.thematic&&mode==='start'&&sets.find(s=>s.every(b=>preferred[x.n].includes(b)))
+ const other=sets.filter(set=>set.some(b=>!x.boards.includes(b)))
+ const left=[...(recommended||pick(mode==='roll'&&other.length?other:sets))]
+ const next=Array(x.n).fill(null)
+ for(const i of range(x.n)){
+  const j=left.indexOf(x.boards[i])
+  if(j!==-1&&(held(x,i)||mode==='keep'))next[i]=left.splice(j,1)[0]
+ }
+ const free=range(x.n).filter(i=>next[i]===null)
+ for(const i of free)next[i]=left.splice(Math.floor(Math.random()*left.length),1)[0]
+ if(mode==='roll'&&free.length>1&&next.every((b,i)=>b===x.boards[i])){
+  const [a,b]=free
+  ;[next[a],next[b]]=[next[b],next[a]]
+ }
+ x.boards=next
+}
+function boardOptions(x,i){
+ if(held(x,i))return []
+ return boardsFor(x).filter(b=>{
+  const j=x.boards.indexOf(b)
+  if(j>=0)return !held(x,j)
+  return !x.thematic||connected(x.boards.map((v,k)=>k===i?b:v))
+ })
+}
+function setBoard(x,i,b){
+ if(!boardOptions(x,i).includes(b))throw Error('잠금과 테마 보드의 연결을 확인하세요.')
+ const j=x.boards.indexOf(b)
+ if(j!==-1)x.boards[j]=x.boards[i]
+ x.boards[i]=b
+}
+function switchMap(x,theme){
+ if(theme===x.thematic)return
+ if(x.boards.some((_,i)=>held(x,i)))throw Error('보드 종류를 바꾸려면 보드 잠금을 풀어 주세요.')
+ x.thematic=theme
+ x.boards=[]
+ drawBoards(x,'start')
+ if(!possibilities(x,true,true).length)drawConditions(x)
+}
+
+function setPack(g,p,on){
+ if(on===g.packs.includes(p))return
+ if(on)g.packs.push(p);else g.packs=g.packs.filter(v=>v!==p)
+ for(const k of Object.keys(origin)){
+   g[k]=g[k].filter(i=>origin[k][i]!==p)
+   if(on)g[k].push(...range(origin[k].length).filter(i=>origin[k][i]===p&&(k!=='sc'||i!==5)))
+   g[k].sort((a,b)=>a-b)
+ }
+}
+// The switch temporarily bypasses a pool. Candidate filters remain editable.
+const off=(x,k)=>!!x.paused?.[k]
+const distance=(g,v)=>Math.max(0,g.lo-score(v),score(v)-g.hi)
+function possibilities(g,keepA=false,keepS=false){
+ const out=[],aPool=off(g,'a')?[0]:g.adv,sPool=off(g,'s')?[0]:g.sc
+ const honorA=g.lock.includes('a'),honorS=g.lock.includes('s')
+ const matches=(v,a,s)=>(!a||(g.a===v.a&&g.l===v.l))&&(!s||g.s===v.s)
+ const paused=off(g,'a')||off(g,'s')
+ let nearest=Infinity
+ for(const a of aPool)for(const l of range(points[a].length))for(const s of sPool){
+   if(g.thematic&&s===11)continue
+   if(g.n===1&&(s===12||s===15))continue
+   if(g.hi===0&&a!==0)continue
+   const v={a,l,s}
+   if(!paused){
+     if(!distance(g,v)&&matches(v,keepA,keepS))out.push(v)
+     continue
+   }
+   if(!matches(v,honorA,honorS)||score(v)<0)continue
+   const gap=distance(g,v)
+   if(gap<nearest){out.length=0;nearest=gap}
+   if(gap===nearest)out.push(v)
+ }
+ return paused?out.filter(v=>matches(v,keepA,keepS)):out
+}
+function toggleCondition(x,k){
+ const prev=x.paused[k]
+ const fields=k==='a'?['a','l']:['s']
+ if(prev){
+   delete x.paused[k]
+   for(const name of fields)x[name]=prev[name]
+ }else{
+   x.paused[k]={a:x.a,l:x.l,s:x.s,locked:x.lock.includes(k)}
+   x.lock=x.lock.filter(v=>v!==k)
+   for(const name of fields)x[name]=0
+ }
+ const options=possibilities(x,x.lock.includes('a'),x.lock.includes('s'))
+ if(!options.length)throw Error('현재 조건에 맞는 조합이 없습니다. 잠금이나 난이도 범위를 확인하세요.')
+ const matching=options.filter(v=>fields.every(name=>v[name]===x[name]))
+ const keep=options.find(v=>v.a===x.a&&v.l===x.l&&v.s===x.s)
+ if(prev?.locked&&matching.length)x.lock.push(k)
+ Object.assign(x,keep||pick(matching.length?matching:options))
+}
+function drawConditions(g,part='all'){
+ const a=part==='s'||g.lock.includes('a'),s=part==='a'||g.lock.includes('s')
+ const opts=possibilities(g,a,s)
+ if(!opts.length)throw Error(possibilities(g).length?'잠긴 게임 조건이 맞지 않습니다. 잠금을 풀고 다시 시도하세요.':'이 난이도에 맞는 조합이 없습니다. 상세 설정에서 적대국과 시나리오를 확인하세요.')
+ const diff=opts.filter(v=>v.a!==g.a||v.l!==g.l||v.s!==g.s)
+ if(part!=='all'&&!diff.length)throw Error('다른 후보가 없습니다. 난이도나 상세 설정을 조정하세요.')
+ if(part==='all'&&g.hi===0&&!s&&opts.some(v=>v.s===0))Object.assign(g,{a:0,l:0,s:0})
+ else Object.assign(g,pick(diff.length?diff:opts))
+}
+function setBounds(g,lo,hi,redraw=false){
+ if(lo>hi)throw Error('최소 난이도가 최대 난이도보다 높습니다.')
+ g.lo=lo;g.hi=hi
+ if(hi===0){
+   if(!off(g,'a')&&!g.adv.includes(0))g.adv.unshift(0)
+   if(!off(g,'s')&&!g.sc.some(s=>boost[s]===0&&(g.n>1||s!==12)))g.sc.unshift(0)
+ }
+ if(redraw||!possibilities(g,true,true).length)drawConditions(g)
+}
+function assign(g,i,v){
+ g.team[i]=v
+ g.aspects[i]=pick(availableAspects(g,v))
+}
+function drawTeam(g,changeBoards){
+ if(g.pool.length<g.n)throw Error('정령을 '+g.n+'개 이상 선택하세요.')
+
+ const free=range(g.n).filter(i=>!g.lock.includes(i))
+ const fixed=range(g.n).filter(i=>g.lock.includes(i))
+ if(fixed.some(i=>!g.pool.includes(g.team[i])||!availableAspects(g,g.team[i]).includes(g.aspects[i])))throw Error('제외한 정령이나 양상의 잠금을 먼저 풀어 주세요.')
+ const choices=g.pool.filter(v=>!fixed.some(i=>g.team[i]===v))
+
+ let next
+ for(let attempt=0;attempt<12;attempt++){
+   const left=choices.slice()
+   next=free.map(()=>left.splice(Math.floor(Math.random()*left.length),1)[0])
+   if(next.some((v,j)=>g.team[free[j]]!==v))break
+ }
+ free.forEach((i,j)=>{
+   assign(g,i,next[j])
+ })
+ if(changeBoards)drawBoards(g)
+}
+function resize(g,n){
+
+ if(g.pool.length<n)throw Error('상세 설정에서 정령을 '+n+'개 이상 선택하세요.')
+ if(g.lock.some(i=>typeof i==='number'&&i>=n)||g.boards.some((_,i)=>i>=n&&held(g,i)))throw Error('제외할 자리의 잠금을 먼저 풀어 주세요.')
+ g.n=n
+ for(const k of ['team','boards','aspects'])g[k]=g[k].slice(0,n)
+ while(g.team.length<n){
+   assign(g,g.team.length,pick(g.pool.filter(v=>!g.team.includes(v))))
+ }
+ drawBoards(g,g.thematic&&!g.boards.some((_,i)=>held(g,i))?'start':'keep')
+ if(!possibilities(g,true,true).length)drawConditions(g)
+}
+</script>
+<script>const $=s=>document.querySelector(s)
+const act=s=>$('[data-do="'+s+'"]')
+const paths={
+ history:'M3 4v6h6M3.5 9a9 9 0 1 1 .4 7M12 7v5l3 2',
+ share:'M12 15V2m-4 4 4-4 4 4M7 10H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2',
+ range:'m6 9 6 6 6-6',settings:'M3 7h4m4 0h10M3 17h10m4 0h4M7 4v6m10 4v6',
+ undo:'m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12h-3',
+ roll:'M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.3-1.5 4.5-3M14 9c1-2 2.5-3 4-3h3m-3-3 3 3-3 3',
+ close:'m6 6 12 12M6 18 18 6',check:'m4 12 5 5L20 6',
+ reroll:'M20 4v6h-6M4 20v-6h6M20 10a8 8 0 0 0-15-2m-1 6a8 8 0 0 0 15 2',
+ lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+ unlock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0',
+ right:'m9 6 6 6-6 6'
+}
+const icon=(k,w=21)=>'<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
+let g=copy(initial),past=[],draft,timer
+const key='island-local-2'
+try{const state=JSON.parse(localStorage.getItem(key));if(state){const upgrade=x=>({paused:{},thematic:false,excluded:{basic:[],theme:[]},...x});g=upgrade(state.g);past=state.past.map(upgrade)}}catch{}
+const say=t=>{clearTimeout(timer);$('#notice').textContent=t;$('#notice').className='show';timer=setTimeout(()=>$('#notice').className='',2500)}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify({g,past}))}catch{}}
+const keyOf=i=>isNaN(+i)?i:+i
+const label=i=>i==='a'?'적대국':i==='s'?'시나리오':(i+1)+'P'
+const txt=i=>i==='a'?country(g):i==='s'?stories[g.s]:who(g,i)
+function row(i){
+ const fixed=g.lock.includes(i),name=label(i),condition=i==='a'||i==='s'
+ const paused=condition&&off(g,i)
+ const single=condition&&possibilities(g,i==='s',i==='a').length<2
+ const toggle=condition?'<button class="conditionSwitch" role="switch" data-do="switch" data-i="'+i+'" aria-label="'+name+' 추첨" aria-checked="'+!paused+'"><span></span></button>':''
+ const leading=condition?toggle:'<span class="id">'+name+'</span>'
+ if(paused)return '<div class="row inactive">'+toggle+'<button class="desc" data-do="switch" data-i="'+i+'" aria-label="'+name+' 추첨 켜기"><small>'+name+'</small>꺼짐</button></div>'
+ const meta=condition?'':'<small>'+(g.aspects[i]?'기본 ':'')+'복잡도 '+complexity(g.team[i])+' · '+short[catalog[g.team[i]][0]]+'</small>'
+ return '<div class="row">'+leading+'<button class="desc" data-do="choose" data-i="'+i+'" aria-label="'+name+' '+txt(i)+' 직접 선택" '+(fixed?'disabled style="opacity:1"':'')+'>'+(condition?'<small>'+name+'</small>':'')+txt(i)+meta+'</button>'+
+ '<button class="tool '+(fixed?'on':'')+'" data-do="lock" data-i="'+i+'" aria-pressed="'+fixed+'" aria-label="'+name+' 잠금">'+icon(fixed?'lock':'unlock',20)+'</button>'+
+ '<button class="tool" data-do="one" data-i="'+i+'" aria-label="'+name+' 다시 뽑기" '+(fixed||single?'disabled':'')+'>'+icon('reroll',21)+'</button></div>'
+}
+function rangeNote(x){
+ if(!distance(x,x))return ''
+ if(off(x,'a')&&off(x,'s'))return '두 항목이 모두 꺼져 있어 조건 난이도는 0입니다.'
+ return '설정한 범위에 맞는 조합이 없어 가장 가까운 값으로 뽑았습니다. 현재 조건 난이도는 '+score(x)+'입니다.'
+}
+for(const a of ['history','share','undo','close'])act(a).innerHTML=icon(a,22)
+act('settings').innerHTML=icon('settings',19)+'상세 설정'
+function boardRow(i){
+ const fixed=held(g,i),player=(i+1)+'P',title=boardName(g,g.boards[i])
+ const options=boardOptions(g,i)
+ return '<div class="row"><span class="id">'+player+'</span>'+
+ '<button class="desc" data-do="board" data-i="'+i+'" aria-label="'+player+' '+title+' 직접 선택" '+(fixed?'disabled style="opacity:1"':'')+'>'+title+'</button>'+
+ '<button class="tool '+(fixed?'on':'')+'" data-do="lock" data-i="b'+i+'" aria-pressed="'+fixed+'" aria-label="'+player+' 보드 잠금">'+icon(fixed?'lock':'unlock',20)+'</button>'+
+ '<button class="tool" data-do="newBoard" data-i="'+i+'" aria-label="'+player+' 보드 다시 뽑기" '+(options.length<2?'disabled':'')+'>'+icon('reroll',21)+'</button></div>'
+}
+function chooseBoard(i){
+ const list=boardOptions(g,i)
+ sheet((i+1)+'P 보드 선택',list.map(b=>{
+   const j=g.boards.indexOf(b)
+   return check('selectBoard',b,boardName(g,b),j===i,j>=0&&j!==i?(j+1)+'P와 교환':'')
+ }).join('')+(g.thematic?'<p class="sub">현재 배치에서 서로 이어지는 보드만 표시됩니다.</p>':''))
+ $('#body').dataset.place=i
+}
+function boardFilters(){
+ $('#boardFilters').innerHTML=[false,true].map(theme=>{
+  const k=theme?'theme':'basic',list=physicalBoards(draft,theme)
+  return '<div class="boardLabel">'+(theme?'테마':'균형')+'</div><div class="boardPick">'+list.map(b=>'<button data-do="'+k+'" data-i="'+b+'" aria-pressed="'+!draft.excluded[k].includes(b)+'">'+(theme?themeNames[b]:b)+'</button>').join('')+'</div>'
+ }).join('')+'<p class="sub">선택한 보드 안에서만 뽑습니다. E·F와 남서·남동 보드는 찢긴 땅을 켜면 사용할 수 있습니다.</p>'
+}
+
+function render(){
+ $('#counts').innerHTML=range(6).map(i=>'<button data-do="count" data-i="'+(i+1)+'" aria-pressed="'+(g.n===i+1)+'">'+(i+1)+'</button>').join('')
+ act('range').innerHTML=(g.lo+' – '+g.hi)+icon('range',16)
+ $('#cards').innerHTML=range(g.n).map(row).join('')
+ $('#rows').innerHTML=row('a')+row('s')
+ $('#rangeNote').textContent=rangeNote(g)
+ $('#mapMode').innerHTML=['균형','테마'].map((name,i)=>'<button data-do="map" data-i="'+i+'" aria-pressed="'+(g.thematic===!!i)+'">'+name+'</button>').join('')
+ $('#boards').innerHTML=range(g.n).map(boardRow).join('')
+ act('drawBoards').disabled=g.boards.every((_,i)=>held(g,i))
+
+ act('score').innerHTML=(g.thematic?'테마 +'+boardTax(g)+' · ':'')+'난이도 <b>'+total(g)+'</b>'+icon('range',15)
+ act('undo').disabled=!past.length
+ act('spirits').disabled=range(g.n).every(i=>g.lock.includes(i))
+ act('roll').innerHTML=icon('roll')+(g.lock.length?'잠금 제외하고 다시 뽑기':'전체 다시 뽑기')
+ act('roll').disabled=g.lock.length+Object.keys(g.paused).length===2*g.n+2
+}
+function commit(next){
+ if(JSON.stringify(next)===JSON.stringify(g)){say('현재 조건에서 같은 조합이 나왔습니다.');return}
+ past=[g,...past].slice(0,25);g=next;save();render()
+}
+const dialog=$('dialog')
+function sheet(title,html){
+ $('#sheetTitle').textContent=title
+ $('#body').innerHTML=html+'<p class="error" role="alert"></p>'
+ dialog.showModal();dialog.scrollTop=0
+}
+const btn=(action,text)=>'<button class="primary" data-do="'+action+'">'+text+'</button>'
+const options=(v,start,end)=>range(19).filter(x=>x>=start&&x<=end).map(x=>'<option'+(v===x?' selected':'')+'>'+x+'</option>').join('')
+function sel(id,title,v,start,end){
+ return '<label><small>'+title+'</small><select id="'+id+'" aria-label="'+title+' 난이도">'+options(v,start,end)+'</select></label>'
+}
+let offlineState='단독 실행용 HTML'
+function showOffline(text){
+ offlineState=text
+ const status=$('#offlineState')
+ if(status)status.textContent=text
+}
+const check=(action,id,title,on,extra='')=>'<button data-do="'+action+'" class="check" aria-pressed="'+on+'" data-i="'+id+'"><span>'+title+'</span><small>'+extra+'</small>'+(on?icon('check',18):'')+'</button>'
+const pools={pool:spirits,adv:countries,sc:stories}
+const poolName={pool:'정령',adv:'적대국',sc:'시나리오'}
+function filterGroup(k){
+ const ids=range(pools[k].length).filter(i=>origin[k][i]===-1||draft.packs.includes(origin[k][i]))
+ const item=i=>{
+   const note=k==='pool'?complexity(i):k==='sc'?(i===5?'이전 판 필요':([12,15].includes(i)?'2인 이상 · ':'')+(boost[i]>0?'+':'')+boost[i]):''
+   return check('toggle',i,pools[k][i],draft[k].includes(i),note)
+ }
+ return '<details><summary>'+poolName[k]+(k!=='pool'&&off(draft,k==='adv'?'a':'s')?' · 꺼짐':'')+'<small id="'+k+'">'+draft[k].length+' / '+ids.length+'</small></summary><div data-pool="'+k+'" data-total="'+ids.length+'">'+[-1,...range(packs.length)].map(p=>{
+  const list=ids.filter(i=>origin[k][i]===p)
+  return list.length?((p===-1?'':'<p class="batch">'+packs[p]+'</p>')+list.map(item).join('')):''
+ }).join('')+'</div></details>'
+}
+function refreshPacks(){
+ boardFilters()
+ $('#packTotal').textContent=draft.packs.length+' / '+packs.length
+ $('#packs').innerHTML=packs.map((p,i)=>check('pack',i,p,draft.packs.includes(i),origin.pool.filter(v=>v===i).length+'종')).join('')
+ $('#filters').innerHTML=Object.keys(pools).map(filterGroup).join('')
+ if(typeof paint==='function')paint()
+}
+function settings(){
+ draft=copy(g)
+ sheet('상세 설정','<details><summary>보드 후보</summary><div id="boardFilters"></div></details><details open><summary>사용할 게임 <small id="packTotal"></small></summary><div class="packTools"><button data-do="allPacks">전체 선택</button><button data-do="basePack">본판만</button></div><div id="packs"></div></details>'+
+ '<div id="aspect">'+check('aspects',0,'양상도 함께 뽑기',draft.useAspects,'기본형 포함')+'</div>'+
+ '<div id="filters"></div><details><summary>난이도 범위 <small id="rangeLabel">'+g.lo+' – '+g.hi+'</small></summary>'+limits()+'</details>'+
+ btn('apply','적용하고 다시 뽑기')+
+ '<button data-do="normal" class="entry">기본 설정으로 복원 <small>1인 · 전체 확장 · 난이도 0</small></button><button data-do="easy" class="entry">첫 게임용으로 맞추기 <small>복잡도 낮음 · 난이도 0</small></button>'+
+ '<div class="credits"><p id="offlineState" role="status">'+offlineState+'</p>아이콘 · <a href="https://plainicons.com/icons/twemoji/desert-island" target="_blank" rel="noopener noreferrer">Twemoji Desert Island</a><br>© Twitter and other contributors · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>배경 추가, 여백과 크기 조정</div>')
+ refreshPacks()
+}
+function limits(){
+ return '<div class="options bounds">'+sel('lo','최소',g.lo,0,g.hi)+sel('hi','최대',g.hi,g.lo,18)+'</div>'+
+ '<p id="zeroHint" class="sub"'+(g.hi?' hidden':'')+'>최소를 높이려면 최대부터 올리세요.</p>'+
+ '<p class="sub">적대국과 시나리오의 난이도를 더한 값입니다. 테마 보드 보정은 추첨 후 더합니다.</p>'
+}
+function choose(i){
+ if(typeof i==='number'){
+ sheet(label(i)+' 정령 선택',g.pool.filter(v=>v===g.team[i]||!g.team.includes(v)).map(v=>availableAspects(g,v).map((a,j)=>check('set',v+'_'+j,spirits[v]+(a?' · '+a:''),g.team[i]===v&&g.aspects[i]===a,short[catalog[v][0]])).join('')).join(''))
+ }else{
+ const opts=possibilities(g,i==='s',i==='a')
+ sheet(label(i)+' 선택','<p class="sub">나머지 조건을 유지하면서 난이도 범위에 맞는 항목만 표시합니다.</p>'+opts.map((v,j)=>check('set',j,i==='a'?country(v):stories[v.s],v.a===g.a&&v.l===g.l&&v.s===g.s,'난이도 '+(score(v)+boardTax(g)))).join(''))
+ }
+ $('#body').dataset.which=i
+}
+function describe(x){
+ return x.team.map((v,i)=>(i+1)+'P  '+who(x,i)+' ('+mapLabel(x)+' '+boardName(x,x.boards[i])+')').concat('적대국  '+country(x),'시나리오  '+stories[x.s],'난이도  '+total(x)).join('\n')
+}
+async function share(){
+ const text='정령섬 · '+g.n+'인\n'+describe(g)
+ try{if(navigator.share)return await navigator.share({text});await navigator.clipboard.writeText(text);say('조합을 복사했습니다.')}
+ catch(e){if(e.name!=='AbortError')sheet('조합 복사','<p style="white-space:pre-line;user-select:all">'+text+'</p>')}
+}
+dialog.addEventListener('change',e=>{
+ const id=e.target.id
+ if(id!=='lo'&&id!=='hi')return
+ const lo=+$('#lo').value, hi=+$('#hi').value
+ if(id==='lo')$('#hi').innerHTML=options(hi,lo,18)
+ else $('#lo').innerHTML=options(lo,0,hi)
+ $('#zeroHint').hidden=hi!==0
+ if($('#rangeLabel'))$('#rangeLabel').textContent=lo+' – '+hi
+})
+dialog.addEventListener('click',e=>{if(e.target===dialog&&e.clientY<dialog.getBoundingClientRect().top)dialog.close()})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return
+ const k=b.dataset.do,i=keyOf(b.dataset.i),n=copy(g)
+ try{
+ switch(k){
+ case 'close':return dialog.close()
+ case 'switch':{
+ toggleCondition(n,i)
+ commit(n)
+ $('#rows [role="switch"][data-i="'+i+'"]')?.focus?.({preventScroll:true})
+ return}
+ case 'count':if(i===g.n)return;resize(n,i);break
+ case 'lock':if(off(g,i))return;n.lock=n.lock.includes(i)?n.lock.filter(v=>v!==i):n.lock.concat(i);g=n;save();return render()
+ case 'map':if(g.thematic===!!i)return;switchMap(n,!!i);break
+ case 'drawBoards':drawBoards(n);break
+ case 'board':return chooseBoard(i)
+ case 'selectBoard':{
+ const slot=+$('#body').dataset.place
+ setBoard(n,slot,i);dialog.close();if(i===g.boards[slot])return
+ break}
+ case 'newBoard':{
+ const opts=boardOptions(n,i).filter(v=>v!==g.boards[i])
+ if(!opts.length)throw Error('다른 보드가 없습니다.')
+ const spare=opts.filter(v=>!n.boards.includes(v))
+ setBoard(n,i,pick(spare.length?spare:opts));break}
+ case 'basic':case 'theme':{
+ const list=draft.excluded[k]
+ if(list.includes(i))list.splice(list.indexOf(i),1)
+ else list.push(i)
+ return boardFilters()}
+ case 'one':
+ if(off(g,i))return
+ if(typeof i==='number'){
+ const available=g.pool.filter(v=>!g.team.includes(v))
+ if(!available.length)throw Error('남은 정령이 없습니다. 상세 설정에서 정령을 추가하세요.')
+ assign(n,i,pick(available))
+ }else drawConditions(n,i)
+ break
+ case 'roll':drawConditions(n);drawTeam(n,true);break
+ case 'spirits':drawTeam(n,false);break
+ case 'choose':if(!off(g,i))return choose(i);return
+ case 'set':{
+ const j=keyOf($('#body').dataset.which)
+ if(typeof j==='number'){const [v,m]=String(i).split('_').map(Number);n.team[j]=v;n.aspects[j]=availableAspects(g,v)[m]}
+ else Object.assign(n,possibilities(g,j==='s',j==='a')[i])
+ dialog.close();if(txt(j)===b.querySelector('span').textContent)return
+ break}
+ case 'range':return sheet('난이도 범위',limits()+btn('bounds','게임 조건에 적용'))
+ case 'bounds':
+ setBounds(n,+$('#lo').value,+$('#hi').value)
+ dialog.close();if(g.lo===n.lo&&g.hi===n.hi)return;break
+ case 'score':return sheet('난이도 계산','<div class="pair">'+(off(g,'a')?'적대국 꺼짐':'적대국 · '+country(g))+'<b>'+points[g.a][g.l]+'</b></div><div class="pair">'+(off(g,'s')?'시나리오 꺼짐':'시나리오 · '+stories[g.s])+'<b>'+(boost[g.s]>=0?'+ ':'')+boost[g.s]+'</b></div><div class="pair">'+mapLabel(g)+' 보드<b>+ '+boardTax(g)+'</b></div><div class="pair"><strong>합계</strong><strong>'+total(g)+'</strong></div>'+btn('range','난이도 범위 변경'))
+ case 'settings':return settings()
+ case 'pack':setPack(draft,i,!draft.packs.includes(i));return refreshPacks()
+ case 'basePack':case 'allPacks':
+ for(const p of range(packs.length))setPack(draft,p,k==='allPacks'||p===0)
+ return refreshPacks()
+ case 'aspects':
+ draft.useAspects=!draft.useAspects
+ $('#aspect').innerHTML=check('aspects',0,'양상도 함께 뽑기',draft.useAspects,'기본형 포함')
+ if(typeof paint==='function')paint()
+ return
+ case 'toggle':{
+ const group=b.parentElement.dataset.pool
+ const items=draft[group],on=!items.includes(i)
+ if(on)items.push(i);else items.splice(items.indexOf(i),1)
+ b.setAttribute('aria-pressed',on)
+ if(on)b.insertAdjacentHTML('beforeend',icon('check',18));else b.querySelector('svg').remove()
+ $('#'+group).textContent=items.length+' / '+b.parentElement.dataset.total
+ return}
+ case 'normal':
+ if(g.lock.length)throw Error('기본 설정을 쓰려면 먼저 잠금을 모두 풀어 주세요.')
+ Object.assign(n,copy(initial));dialog.close();break
+ case 'easy':
+ if(g.lock.length)throw Error('첫 게임 설정을 쓰려면 먼저 잠금을 모두 풀어 주세요.')
+ Object.assign(n,{paused:{a:{a:0,l:0,s:0},s:{a:0,l:0,s:0}},thematic:false,excluded:{basic:[],theme:[]},pool:range(spirits.length).filter(v=>n.packs.includes(catalog[v][0])&&catalog[v][1]===0),lo:0,hi:0,useAspects:false});drawConditions(n);drawTeam(n,true);dialog.close();break
+ case 'apply':
+ Object.assign(n,copy(draft))
+ if(!n.adv.length)n.adv=[0]
+ if(!n.sc.length)n.sc=[0]
+ setBounds(n,+$('#lo').value,+$('#hi').value,true)
+ drawTeam(n,true);dialog.close();break
+ case 'undo':g=past.shift();save();return render()
+ case 'history':return sheet('추첨 기록',past.length?'<p class="sub">선택하면 당시의 설정과 조합을 함께 복원합니다.</p>'+past.map((x,j)=>'<button class="entry" data-do="restore" data-i="'+j+'"><span>'+x.team.map((v,j)=>who(x,j)).join(' · ')+'<br><small>'+(off(x,'a')?'적대국 꺼짐':country(x))+' · '+(off(x,'s')?'시나리오 꺼짐':stories[x.s])+' · '+mapLabel(x)+' '+x.boards.join('/')+' · 난이도 '+total(x)+'</small></span>'+icon('right',16)+'</button>').join(''):'<p class="sub">다시 뽑으면 이전 조합이 여기에 남습니다.</p>')
+ case 'restore':Object.assign(n,copy(past[i]));dialog.close();break
+ case 'share':return share()
+ default:return
+ }
+ commit(n)
+ }catch(err){if(dialog.open){$('.error').textContent=err.message;$('.error').scrollIntoView({block:'nearest'})}else say(err.message)}
+})
+render()
+</script>
+<script id="offline">
+if(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'){
+ document.addEventListener('DOMContentLoaded',async()=>{
+  if(!('serviceWorker' in navigator))return showOffline('이 브라우저에서는 오프라인 저장을 지원하지 않습니다.')
+  showOffline('오프라인 사용 준비 중')
+  try{
+   const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+   const worker=registration.installing
+   if(worker&&!registration.active){
+    const check=()=>{if(worker.state==='redundant'&&!registration.active)showOffline('오프라인 저장 실패 · 온라인에서 다시 열어 주세요.')}
+    worker.addEventListener('statechange',check)
+    check()
+   }
+   await navigator.serviceWorker.ready
+   showOffline('오프라인 사용 가능')
+  }catch{showOffline('오프라인 저장 실패 · 온라인에서 다시 열어 주세요.')}
+ })
+}
+</script>
+</body>
+</html>
